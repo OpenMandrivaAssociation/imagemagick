@@ -1,6 +1,5 @@
-diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/MagickCore/module.c
---- ImageMagick-7.1.2-11/MagickCore/module.c.2~	2025-12-14 19:27:13.000000000 +0100
-+++ ImageMagick-7.1.2-11/MagickCore/module.c	2025-12-21 04:52:18.372034784 +0100
+--- a/MagickCore/module.c
++++ b/MagickCore/module.c
 @@ -67,19 +67,15 @@
  #include "MagickCore/utility.h"
  #include "MagickCore/utility-private.h"
@@ -24,7 +23,17 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
  #else
  #  if defined(_DEBUG)
  #    define FilterGlobExpression "FILTER_DB_*.dll"
-@@ -905,11 +900,6 @@ static MagickBooleanType IsModuleTreeIns
+@@ -184,9 +180,6 @@
+   if (module_list != (SplayTreeInfo *) NULL)
+     {
+       module_list=DestroySplayTree(module_list);
+-#if defined(MAGICKCORE_LTDL_DELEGATE)
+-      (void) lt_dlexit();
+-#endif
+     }
+   UnlockSemaphoreInfo(module_semaphore);
+ }
+@@ -934,11 +927,6 @@
            if (status == MagickFalse)
              ThrowFatalException(ResourceLimitFatalError,
                "MemoryAllocationFailed");
@@ -36,7 +45,7 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
            module_list=splay_tree;
          }
        UnlockSemaphoreInfo(module_semaphore);
-@@ -1006,11 +996,11 @@ MagickExport MagickBooleanType InvokeDyn
+@@ -1030,11 +1018,11 @@
    /*
      Open the module.
    */
@@ -50,7 +59,7 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
        return(MagickFalse);
      }
    /*
-@@ -1026,10 +1016,10 @@ MagickExport MagickBooleanType InvokeDyn
+@@ -1050,10 +1038,10 @@
      Execute the module.
    */
    ClearMagickException(exception);
@@ -63,7 +72,7 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
    else
      {
        size_t
-@@ -1050,9 +1040,9 @@ MagickExport MagickBooleanType InvokeDyn
+@@ -1074,9 +1062,9 @@
    /*
      Close the module.
    */
@@ -75,7 +84,7 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
    return(exception->severity < ErrorException ? MagickTrue : MagickFalse);
  }
  
-@@ -1298,11 +1288,11 @@ MagickPrivate MagickBooleanType OpenModu
+@@ -1322,11 +1310,11 @@
    */
    (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
      "Opening module at path \"%s\"",path);
@@ -89,7 +98,16 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
        return(MagickFalse);
      }
    /*
-@@ -1316,11 +1306,11 @@ MagickPrivate MagickBooleanType OpenModu
+@@ -1339,7 +1327,7 @@
+       /*
+         Not in the tree, so nothing else will release these.
+       */
+-      (void) lt_dlclose(handle);
++      (void) dlclose(handle);
+       module_info->tag=DestroyString(module_info->tag);
+       module_info->path=DestroyString(module_info->path);
+       module_info=(ModuleInfo *) RelinquishMagickMemory(module_info);
+@@ -1349,11 +1337,11 @@
      Define RegisterFORMATImage method.
    */
    TagToModuleName(module_name,"Register%sImage",name);
@@ -100,10 +118,10 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
        (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
 -        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
 +        "UnableToRegisterImageFormat","'%s': %s",module_name,dlerror());
+       (void) DeleteNodeFromSplayTree(module_list,module_name);
        return(MagickFalse);
      }
-   (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-@@ -1330,11 +1320,11 @@ MagickPrivate MagickBooleanType OpenModu
+@@ -1364,11 +1352,11 @@
      Define UnregisterFORMATImage method.
    */
    TagToModuleName(module_name,"Unregister%sImage",name);
@@ -114,10 +132,10 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
        (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
 -        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
 +        "UnableToRegisterImageFormat","'%s': %s",module_name,dlerror());
+       (void) DeleteNodeFromSplayTree(module_list,module_name);
        return(MagickFalse);
      }
-   (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-@@ -1486,7 +1476,7 @@ static void TagToCoderModuleName(const c
+@@ -1525,7 +1513,7 @@
    if (IsEventLogging() != MagickFalse)
      (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",tag);
  #if defined(MAGICKCORE_LTDL_DELEGATE)
@@ -126,7 +144,7 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
    (void) LocaleLower(name);
  #else
  #if defined(MAGICKCORE_WINDOWS_SUPPORT)
-@@ -1544,7 +1534,7 @@ static void TagToFilterModuleName(const
+@@ -1583,7 +1571,7 @@
  #elif !defined(MAGICKCORE_LTDL_DELEGATE)
    (void) FormatLocaleString(name,MagickPathExtent,"%s.dll",tag);
  #else
@@ -135,10 +153,10 @@ diff -up ImageMagick-7.1.2-11/MagickCore/module.c.2~ ImageMagick-7.1.2-11/Magick
  #endif
  }
  
-@@ -1641,10 +1631,10 @@ static MagickBooleanType UnregisterModul
-   if (module_info->unregister_module == NULL)
+@@ -1681,10 +1669,10 @@
+     module_info->unregister_module();
+   if (module_info->handle == NULL)
      return(MagickTrue);
-   module_info->unregister_module();
 -  if (lt_dlclose((ModuleHandle) module_info->handle) != 0)
 +  if (dlclose((ModuleHandle) module_info->handle) != 0)
      {

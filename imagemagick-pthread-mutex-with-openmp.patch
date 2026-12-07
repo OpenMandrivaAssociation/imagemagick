@@ -1,6 +1,6 @@
---- ImageMagick-7.1.2-29/MagickCore/mutex.h
-+++ ImageMagick-7.1.2-29/MagickCore/mutex.h
-@@ -30,7 +30,11 @@ extern "C" {
+--- a/MagickCore/mutex.h
++++ b/MagickCore/mutex.h
+@@ -30,7 +30,11 @@
    independent means of synchronization to each such translation unit.
  */
  
@@ -10,28 +10,28 @@
 +  omp_lock_t is not fork-safe and breaks prefork servers (php-fpm).
 +*/
 +#if defined(MAGICKCORE_OPENMP_SUPPORT) && !defined(MAGICKCORE_THREAD_SUPPORT)
- static MagickBooleanType
+ static volatile MagickBooleanType
    translation_unit_initialized = MagickFalse;
  
-@@ -46,7 +50,7 @@ static LONG
+@@ -46,7 +50,7 @@
  
  static inline void DestroyMagickMutex(void)
  {
 -#if defined(MAGICKCORE_OPENMP_SUPPORT)
 +#if defined(MAGICKCORE_OPENMP_SUPPORT) && !defined(MAGICKCORE_THREAD_SUPPORT)
    if (translation_unit_initialized != MagickFalse)
-     omp_destroy_lock(&translation_unit_mutex);
-   translation_unit_initialized=MagickFalse;
-@@ -55,7 +59,7 @@ static inline void DestroyMagickMutex(vo
+     {
+       omp_destroy_lock(&translation_unit_mutex);
+@@ -57,7 +61,7 @@
  
  static inline void InitializeMagickMutex(void)
  {
 -#if defined(MAGICKCORE_OPENMP_SUPPORT)
 +#if defined(MAGICKCORE_OPENMP_SUPPORT) && !defined(MAGICKCORE_THREAD_SUPPORT)
    if (translation_unit_initialized == MagickFalse)
-     omp_init_lock(&translation_unit_mutex);
-   translation_unit_initialized=MagickTrue;
-@@ -64,7 +68,7 @@ static inline void InitializeMagickMutex
+     {
+       omp_init_lock(&translation_unit_mutex);
+@@ -68,7 +72,7 @@
  
  static inline void LockMagickMutex(void)
  {
@@ -40,18 +40,18 @@
    if (translation_unit_initialized == MagickFalse)
      InitializeMagickMutex();
    omp_set_lock(&translation_unit_mutex);
-@@ -88,7 +92,7 @@ static inline void LockMagickMutex(void)
+@@ -92,7 +96,7 @@
  
  static inline void UnlockMagickMutex(void)
  {
 -#if defined(MAGICKCORE_OPENMP_SUPPORT)
 +#if defined(MAGICKCORE_OPENMP_SUPPORT) && !defined(MAGICKCORE_THREAD_SUPPORT)
-   if (translation_unit_initialized == MagickFalse)
-     InitializeMagickMutex();
+   assert(translation_unit_initialized != MagickFalse);
    omp_unset_lock(&translation_unit_mutex);
---- ImageMagick-7.1.2-29/MagickCore/semaphore.c
-+++ ImageMagick-7.1.2-29/MagickCore/semaphore.c
-@@ -205,7 +205,7 @@ MagickExport SemaphoreInfo *AcquireSemap
+ #elif defined(MAGICKCORE_THREAD_SUPPORT)
+--- a/MagickCore/semaphore.c
++++ b/MagickCore/semaphore.c
+@@ -202,7 +202,7 @@
    /*
      Initialize the semaphore.
    */
@@ -60,7 +60,7 @@
    omp_init_lock((omp_lock_t *) &semaphore_info->mutex);
  #elif defined(MAGICKCORE_THREAD_SUPPORT)
    {
-@@ -302,7 +302,7 @@ MagickExport void LockSemaphoreInfo(Sema
+@@ -298,7 +298,7 @@
        (void) fflush(stderr);
      }
  #endif
@@ -69,16 +69,16 @@
    omp_set_lock((omp_lock_t *) &semaphore_info->mutex);
  #elif defined(MAGICKCORE_THREAD_SUPPORT)
    {
-@@ -354,7 +354,7 @@ MagickExport void RelinquishSemaphoreInf
-   assert((*semaphore_info) != (SemaphoreInfo *) NULL);
-   assert((*semaphore_info)->signature == MagickCoreSignature);
-   LockMagickMutex();
+@@ -351,7 +351,7 @@
+   if (*semaphore_info != (SemaphoreInfo *) NULL)
+     {
+       assert((*semaphore_info)->signature == MagickCoreSignature);
 -#if defined(MAGICKCORE_OPENMP_SUPPORT)
 +#if defined(MAGICKCORE_OPENMP_SUPPORT) && !defined(MAGICKCORE_THREAD_SUPPORT)
-   omp_destroy_lock((omp_lock_t *) &(*semaphore_info)->mutex);
+       omp_destroy_lock((omp_lock_t *) &(*semaphore_info)->mutex);
  #elif defined(MAGICKCORE_THREAD_SUPPORT)
-   {
-@@ -461,7 +461,7 @@ MagickExport void UnlockSemaphoreInfo(Se
+       {
+@@ -460,7 +460,7 @@
      }
    semaphore_info->reference_count--;
  #endif

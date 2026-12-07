@@ -1,5 +1,5 @@
---- ImageMagick-7.1.2-34/MagickCore/opencl.c
-+++ ImageMagick-7.1.2-34/MagickCore/opencl.c
+--- a/MagickCore/opencl.c
++++ b/MagickCore/opencl.c
 @@ -91,9 +91,7 @@
  #include "MagickCore/xml-tree-private.h"
  
@@ -11,7 +11,7 @@
  
  /*
    Define declarations.
-@@ -2481,7 +2479,7 @@ void *OsLibraryGetFunctionAddress(void *
+@@ -2563,7 +2561,7 @@
  {
    if ((library == (void *) NULL) || (functionName == (const char *) NULL))
      return (void *) NULL;
@@ -19,10 +19,10 @@
 +  return dlsym(library,functionName);
  }
  
- static MagickBooleanType BindOpenCLFunctions()
-@@ -2491,9 +2489,12 @@ static MagickBooleanType BindOpenCLFunct
+ static MagickBooleanType BindOpenCLFunctions(void)
+@@ -2573,16 +2571,19 @@
+ #define BIND(X) openCL_library->X= &X;
  #else
-   (void) memset(openCL_library,0,sizeof(MagickLibrary));
  #ifdef MAGICKCORE_WINDOWS_SUPPORT
 -  openCL_library->library=(void *)lt_dlopen("OpenCL.dll");
 +  openCL_library->library=(void *)LoadLibrary("OpenCL.dll");
@@ -33,9 +33,26 @@
 +  if (openCL_library->library == (void *) NULL)
 +    openCL_library->library=dlopen("libOpenCL.so",RTLD_NOW|RTLD_GLOBAL);
  #endif
+   if (openCL_library->library == (void*) NULL)
+     return(MagickFalse);
  #define BIND(X) \
    if ((openCL_library->X=(MAGICKpfn_##X)OsLibraryGetFunctionAddress(openCL_library->library,#X)) == NULL) \
-@@ -2597,7 +2598,7 @@ MagickPrivate void OpenCLTerminus()
+     { \
+-      (void) lt_dlclose(openCL_library->library); \
++      (void) dlclose(openCL_library->library); \
+       openCL_library->library=(void *) NULL; \
+       return(MagickFalse); \
+     }
+@@ -2643,7 +2644,7 @@
+   if (BindOpenCLFunctions() == MagickFalse)
+     {
+       if (openCL_library->library != (void *) NULL)
+-        (void) lt_dlclose(openCL_library->library);
++        (void) dlclose(openCL_library->library);
+       openCL_library=(MagickLibrary *)RelinquishMagickMemory(openCL_library);
+       return(MagickFalse);
+     }
+@@ -2684,7 +2685,7 @@
    if (openCL_library != (MagickLibrary *) NULL)
      {
        if (openCL_library->library != (void *) NULL)
